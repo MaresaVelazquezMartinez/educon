@@ -196,7 +196,8 @@ class _LoginPageState extends State<LoginPage> {
                                 Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => const BienvenidaAlu(),
+                                    builder: (context) => BienvenidaAlu(idAlumno: alumno?['id_alumno']), // 👈 Asegúrate que este campo existe
+                                    //builder: (context) => const BienvenidaAlu(),
                                   ),
                                 );
                               } else if (_tipoUsuario.toLowerCase() == 'docente' && docente != null) {
@@ -262,7 +263,7 @@ class _LoginPageState extends State<LoginPage> {
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => const BienvenidaAlu(),
+                                  builder: (context) => BienvenidaAlu(idAlumno: alumno['id_alumno']),
                                 ),
                               );
                               return;

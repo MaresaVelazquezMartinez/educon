@@ -3,14 +3,14 @@ import 'package:educontrol/features/asistencia/presentation/pages/asistenciados.
 
 class SubjectCard extends StatelessWidget {
   final String title;
-  final String code;
+ // final String code;
   final Color color;
   final String iconUrl;
 
   const SubjectCard({
     super.key,
     required this.title,
-    required this.code,
+    //required this.code,
     required this.color,
     required this.iconUrl,
   });
@@ -34,10 +34,10 @@ class SubjectCard extends StatelessWidget {
                   title,
                   style: const TextStyle(color: Colors.white, fontSize: 20),
                 ),
-                Text(
-                  code,
-                  style: const TextStyle(color: Colors.white70),
-                ),
+                //Text(
+                  //code,
+                 // style: const TextStyle(color: Colors.white70),
+                //),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -55,7 +55,8 @@ class SubjectCard extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => AttendanceScreen(grupo: title),
+                            builder: (context) =>
+                                AttendanceScreen(idSesion: title),
                           ),
                         );
                       },

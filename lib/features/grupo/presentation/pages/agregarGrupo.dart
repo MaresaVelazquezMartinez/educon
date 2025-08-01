@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:educontrol/features/grupo/data/models/grupoModels.dart';
 import 'package:educontrol/core/database/appBD.dart';
+import 'package:uuid/uuid.dart';
 
 class NuevoGrupoScreen extends StatefulWidget {
   final int idDocente; // Recibe el id del docente
+
 
   const NuevoGrupoScreen({super.key, required this.idDocente});
 
@@ -13,26 +15,60 @@ class NuevoGrupoScreen extends StatefulWidget {
 
 class _NuevoGrupoScreenState extends State<NuevoGrupoScreen> {
   final TextEditingController claseController = TextEditingController();
-  final TextEditingController grupoController = TextEditingController();
+  //final TextEditingController grupoController = TextEditingController();
   bool isLoading = false;
 
   Future<void> agregarGrupo() async {
     final nombre = claseController.text.trim();
-    final qr = grupoController.text.trim();
 
-    if (nombre.isEmpty || qr.isEmpty) return;
+    if (nombre.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Por favor ingresa un nombre para el grupo')),
+      );
+      return;
+    }
 
     setState(() => isLoading = true);
 
-    final grupo = GrupoModel(
-      nombre: nombre,
-      qr: qr,
-      idDocente: widget.idDocente,
-    );
-
     try {
-      await appBD.client.from('grupo').insert(grupo.toMap());
-      Navigator.pop(context, grupo);
+      // Crear grupo en Supabase
+      final responseGrupo = await appBD.client
+          .from('grupo')
+          .insert({
+        'nombre': nombre,
+        'id_docente': widget.idDocente,
+      })
+          .select()
+          .single();
+
+      if (responseGrupo == null) {
+        throw Exception('Error al crear el grupo');
+      }
+
+      final nuevoGrupo = GrupoModel.fromMap(responseGrupo);
+
+      // Generar QR token
+      final qrToken = const Uuid().v4(); // ← asegúrate de importar uuid
+      final fechaHora = DateTime.now().toUtc();
+
+      // Crear sesión clase asociada al grupo
+      final responseSesion = await appBD.client
+          .from('sesionclase')
+          .insert({
+        'id_grupo': nuevoGrupo.idGrupo,
+        'fecha_hora': fechaHora.toIso8601String(),
+        'qr_token': qrToken,
+        'creada_por': widget.idDocente,
+      })
+          .select()
+          .single();
+
+      if (responseSesion == null) {
+        throw Exception('Error al crear sesión de clase');
+      }
+
+      // TODO: Podrías procesar la sesión aquí si la necesitas
+      Navigator.pop(context, nuevoGrupo); // Puedes también regresar la sesión si lo necesitas
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error al agregar grupo: $e')),
@@ -41,6 +77,8 @@ class _NuevoGrupoScreenState extends State<NuevoGrupoScreen> {
       setState(() => isLoading = false);
     }
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +136,6 @@ class _NuevoGrupoScreenState extends State<NuevoGrupoScreen> {
                       ),
                       const SizedBox(height: 20),
                       TextField(
-                        controller: grupoController,
                         style: const TextStyle(color: Colors.white),
                         decoration: InputDecoration(
                           labelText: 'Grupo',

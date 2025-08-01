@@ -1,29 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:educontrol/core/database/appBD.dart';
 
 class AsistenciasScreen extends StatefulWidget {
+  final int idAlumno;
   final String materia;
-  const AsistenciasScreen({super.key, required this.materia});
+
+  const AsistenciasScreen({
+    super.key,
+    required this.idAlumno,
+    required this.materia,
+  });
 
   @override
   State<AsistenciasScreen> createState() => _AsistenciasScreenState();
 }
 
 class _AsistenciasScreenState extends State<AsistenciasScreen> {
-  late Map<DateTime, String> estados; // Estado de cada fecha
+  Map<DateTime, String> estados = {};
 
   @override
   void initState() {
     super.initState();
-    estados = {
-      DateTime(2025, 7, 17): 'Asistencia',
-      DateTime(2025, 7, 18): 'Retardo',
-      DateTime(2025, 7, 21): 'Falta',
-      DateTime(2025, 7, 22): 'Asistencia',
-      DateTime(2025, 7, 23): 'Retardo',
-      DateTime(2025, 7, 24): 'Falta',
-      DateTime(2025, 7, 25): 'Asistencia',
-    };
+    cargarAsistencias();
+  }
+
+  Future<void> cargarAsistencias() async {
+    final response = await appBD.client
+        .from('asistencia')
+        .select()
+        .eq('id_alumno', widget.idAlumno);
+
+    final Map<DateTime, String> nuevosEstados = {};
+    for (final row in response) {
+      final fecha = DateTime.parse(row['fecha_hora']);
+      final clave = DateTime(fecha.year, fecha.month, fecha.day);
+
+      final estado = row['estado'] == 1
+          ? 'Asistencia'
+          : row['estado'] == 2
+          ? 'Retardo'
+          : 'Falta';
+
+      nuevosEstados[clave] = estado;
+    }
+
+    setState(() {
+      estados = nuevosEstados;
+    });
   }
 
   Color _getColor(String? estado) {

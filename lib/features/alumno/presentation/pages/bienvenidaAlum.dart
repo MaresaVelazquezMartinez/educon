@@ -1,123 +1,143 @@
 import 'package:flutter/material.dart';
-import '../../../asistencia/presentation/pages/asistenciados.dart';
+
+import 'package:educontrol/features/grupo/data/models/grupoModels.dart';
+import 'package:educontrol/core/database/appBD.dart';
+
 import '../../../asistencia/qrScanner.dart';
-import '../widgets/alumnoWidgets.dart';
 
 class BienvenidaAlu extends StatefulWidget {
-  const BienvenidaAlu({super.key});
+  final int idAlumno;
+
+  const BienvenidaAlu({super.key, required this.idAlumno});
 
   @override
-  _BienvenidaAluState createState() => _BienvenidaAluState();
+  State<BienvenidaAlu> createState() => _BienvenidaAluState();
 }
 
 class _BienvenidaAluState extends State<BienvenidaAlu> {
-  bool showScanner = false;
+  List<GrupoModel> grupos = [];
+  bool isLoading = false;
 
-  final List<Map<String, String>> subjects = [
-    {'name': 'Inglés', 'date': '07/07/25'},
-    {'name': 'Seguridad', 'date': '07/07/25'},
-    {'name': 'Programación', 'date': '07/07/25'},
-    {'name': 'Matemáticas', 'date': '06/07/25'},
-    {'name': 'Historia', 'date': '06/07/25'},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    obtenerGrupos();
+  }
+
+  Future<void> obtenerGrupos() async {
+    setState(() => isLoading = true);
+    try {
+      final response = await appBD.client
+          .from('grupo')
+          .select()
+          .order('idGrupo', ascending: false);
+
+      final data = List<Map<String, dynamic>>.from(response);
+      setState(() {
+        grupos = data.map((map) => GrupoModel.fromMap(map)).toList();
+      });
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al obtener grupos: $e')),
+      );
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF210A4E),
-      body: SafeArea(
-        child: Column(
+      backgroundColor: const Color(0xFF0A0A2A),
+      appBar: AppBar(
+        title: const Text('Bienvenido Alumno'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              color: const Color(0xFF160537),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    width: 45,
-                    height: 45,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(22.5),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.3),
-                        width: 2,
-                      ),
-                    ),
-                    child: const Icon(Icons.person, color: Colors.white, size: 24),
-                  ),
-                ],
+            const Text(
+              'Grupos disponibles',
+              style: TextStyle(
+                fontSize: 20,
+                color: Colors.greenAccent,
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Juan Pérez',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold)),
-                  SizedBox(height: 8),
-                  Text('Estudiante - 2230233',
-                      style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w400)),
-                ],
-              ),
-            ),
+            const SizedBox(height: 16),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF8D22B1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: ListView.builder(
-                    itemCount: subjects.length,
-                    itemBuilder: (context, index) {
-                      final subject = subjects[index];
-                      return SubjectCard(
-                        name: subject['name']!,
-                        date: subject['date']!,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  AttendanceScreen(grupo: 'Grupo A'),
-                            ),
-                          );
-                        },
-                      );
+              child: ListView.builder(
+                itemCount: grupos.length,
+                itemBuilder: (context, index) {
+                  final grupo = grupos[index];
+                  return SubjectCard(
+                    title: grupo.nombre,
+                    code: 'Grupo ${grupo.idGrupo}', // Ya no usamos grupo.qr
+                    onTap: () {
+                      // puedes navegar a detalles si quieres
                     },
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.greenAccent,
+        child: const Icon(Icons.qr_code_scanner),
         onPressed: () async {
           final qrResult = await Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const QRScannerScreen()),
+            MaterialPageRoute(
+              builder: (context) => QRScannerScreen(idAlumno: widget.idAlumno),
+            ),
           );
+
           if (qrResult != null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Código escaneado: $qrResult')),
             );
           }
         },
-        backgroundColor: const Color(0xFFD946EF),
-        elevation: 12,
-        child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 28),
+      ),
+    );
+  }
+}
+
+class SubjectCard extends StatelessWidget {
+  final String title;
+  final String code;
+  final VoidCallback onTap;
+
+  const SubjectCard({
+    super.key,
+    required this.title,
+    required this.code,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: const Color(0xFF1B1B3A),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ListTile(
+        title: Text(
+          title,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          code,
+          style: const TextStyle(color: Colors.purpleAccent),
+        ),
+        trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white),
+        onTap: onTap,
       ),
     );
   }

@@ -1,6 +1,6 @@
-import '../../domain/entities/asistencia.dart';
+import '../../domain/entities/alumnoasistencia.dart';
 
-class AlumnoModel extends Alumno {
+class AlumnoModel extends AlumnoAsistencia {
   AlumnoModel({required super.id, required super.nombre, super.presente});
 
   factory AlumnoModel.fromMap(Map<String, dynamic> map) {

@@ -20,8 +20,19 @@ class AsistenciaRemoteDataSource {
 
     return List<Map<String, dynamic>>.from(alumnos);
   }
+  Future<void> saveAsistencias(String idSesion, List<Map<String, dynamic>> data) async {
+    final asistenciaData = data.map((a) => {
+      'id_alumno': a['id_alumno'],
+      'estado': a['estado'],
+      'fecha_hora': DateTime.now().toIso8601String(),
+      'id_sesion': idSesion,
+    }).toList();
 
-  Future<void> saveAsistencias(int idGrupo, List<Map<String, dynamic>> data) async {
-    await client.from('asistencia').insert(data);
+    await client.from('asistencia').insert(asistenciaData);
   }
+
+
+ // Future<void> saveAsistencias(int idGrupo, List<Map<String, dynamic>> data) async {
+   // await client.from('asistencia').insert(data);
+  //}
 }

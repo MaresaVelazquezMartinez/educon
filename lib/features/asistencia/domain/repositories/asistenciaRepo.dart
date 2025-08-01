@@ -1,6 +1,6 @@
-import '../entities/asistencia.dart';
+import '../entities/alumnoasistencia.dart';
 
 abstract class AsistenciaRepository {
-  Future<List<Alumno>> obtenerAlumnosPorGrupo(int idGrupo);
-  Future<void> guardarAsistencias(int idGrupo, List<Alumno> alumnos);
+  Future<List<AlumnoAsistencia>> obtenerAlumnosPorGrupo(int idGrupo);
+  Future<void> guardarAsistencias(String idSesion, List<AlumnoAsistencia> alumnos);
 }

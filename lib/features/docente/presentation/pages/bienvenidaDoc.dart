@@ -5,6 +5,7 @@ import '../../domain/usecases/docenteInfo.dart';
 import '../../data/datasources/docenteData.dart';
 import '../../data/repositories/docenteRepoIm.dart';
 import '../widgets/docenteWidgets.dart';
+import 'package:educontrol/features/sesionclase/presentation/pages/generar_sesion.dart';
 
 class WelcomePage extends StatefulWidget {
   final int idDocente;
@@ -112,27 +113,56 @@ class _WelcomePageState extends State<WelcomePage> {
                 child: isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : grupos.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'No tienes grupos aún.',
-                              style: TextStyle(color: Colors.white70),
+                    ? const Center(
+                  child: Text(
+                    'No tienes grupos aún.',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                )
+                    : SingleChildScrollView(
+                  child: Column(
+                    children: grupos.map((grupo) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: Column(
+                          children: [
+                            SubjectCard(
+                              title: grupo.nombre,
+                              color: const Color(0xFF2D0C3F),
+                              iconUrl:
+                              'https://img.icons8.com/color/96/conference-call.png',
                             ),
-                          )
-                        : SingleChildScrollView(
-                            child: Column(
-                              children: grupos.map((grupo) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 20),
-                                  child: SubjectCard(
-                                    title: grupo.nombre,
-                                    code: grupo.qr,
-                                    color: const Color(0xFF2D0C3F),
-                                    iconUrl: 'https://img.icons8.com/color/96/conference-call.png',
-                                  ),
+                            const SizedBox(height: 10),
+                            ElevatedButton(
+                              onPressed: () {
+                                generarSesion(
+                                  context,
+                                  grupo.idGrupo!,
+                                  widget.idDocente,
                                 );
-                              }).toList(),
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.green,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                  BorderRadius.circular(10),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 10,
+                                ),
+                              ),
+                              child: const Text(
+                                'Generar Sesión',
+                                style: TextStyle(color: Colors.white),
+                              ),
                             ),
-                          ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
             ],
           ),
